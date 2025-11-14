@@ -1,0 +1,137 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id
+  name          String
+  email         String
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("verification")
+}
+
+model Student {
+  admNum      Int       @id @default(autoincrement())
+  firstName   String    @db.VarChar(50)
+  middleName  String?   @db.VarChar(50)
+  surName     String    @db.VarChar(50)
+  dateOfBirth DateTime  @db.Timestamp(6)
+  kcpeGrade   String    @db.VarChar(2)
+  motherId    Int       @unique
+  fatherId    Int       @unique
+  guardianId  Int       @unique
+  mother      Mother?   @relation(fields: [motherId], references: [id])
+  father      Father?   @relation(fields: [fatherId], references: [id])
+  guardian    Guardian? @relation(fields: [guardianId], references: [id])
+
+  @@map("student")
+}
+
+model Guardian {
+  id       Int      @id @default(autoincrement())
+  parentId Int      
+  parent   Parent   @relation(fields: [parentId], references: [id])
+  childId  Int
+  children Student[]
+
+  @@map("guardian")
+}
+
+model Father {
+  id       Int      @id @default(autoincrement())
+  parentId Int      
+  parent   Parent   @relation(fields: [parentId], references: [id])
+  childId  Int
+  children Student[]
+
+  @@map("father")
+}
+
+model Mother {
+  id       Int      @id @default(autoincrement())
+  parentId Int      
+  parent   Parent   @relation(fields: [parentId], references: [id])
+  childId  Int
+  child    Student[] 
+
+  @@map("mother")
+}
+
+model Parent {
+  id         Int        @id @default(autoincrement())
+  nationalId String     @db.VarChar(50)
+  firstName  String     @db.VarChar(50)
+  middleName String?    @db.VarChar(50)
+  surName    String     @db.VarChar(50)
+  mobile     String     @db.VarChar(10)
+  email      String     @unique @db.VarChar(50)
+  fathers    Father[]
+  mothers    Mother[]
+  guardians  Guardian[]
+
+  @@map("parent")
+}
